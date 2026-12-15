@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>교수용 명단·점수 관리 및 누적 통계</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Malgun Gothic', sans-serif; }
+    body { margin: 0; padding: 18px; background: #f8fafc; color: #1e293b; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    .panel { background: #fff; padding: 20px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 16px; }
+    h2 { margin: 0 0 10px; font-size: 18px; color: #0f172a; }
+    .cohort-badge { display: inline-block; background: #dbeafe; color: #1d4ed8; font-weight: 800; padding: 4px 10px; border-radius: 999px; font-size: 14px; margin-left: 8px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+    input, select, textarea { padding: 10px 12px; font-size: 14px; border: 1.5px solid #cbd5e1; border-radius: 8px; }
+    textarea { width: 100%; height: 130px; font-family: monospace; margin-top: 8px; }
+    button { padding: 10px 15px; font-size: 14px; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; color: #fff; background: #0284c7; }
+    button.green { background: #16a34a; }
+    button.orange { background: #ea580c; }
+    button.gray { background: #475569; }
+    .hint { font-size: 13px; color: #64748b; line-height: 1.5; margin-top: 4px; }
+    .status { margin-top: 10px; font-weight: 700; color: #0369a1; font-size: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+    .kpi { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 12px; text-align: center; }
+    .kpi .k { font-size: 12.5px; color: #475569; margin-bottom: 4px; }
+    .kpi .v { font-size: 20px; font-weight: 800; color: #0369a1; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+    th, td { border: 1px solid #e2e8f0; padding: 7px 6px; text-align: center; }
+    th { background: #f1f5f9; }
+    tr.ungraded { background: #f8fafc; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 상단 로그인 & 기수 전환 -->
+    <div class="panel">
+      <h2>🔐 관리자 인증 및 기수 관리 <span id="currentCohortBadge" class="cohort-badge">미조회</span></h2>
+      <div class="row">
+        <input type="password" id="passcode" placeholder="교수용 비밀번호 입력">
+        <select id="teamFilter"></select>
+        <button onclick="loadDashboard()">명단·통계 불러오기</button>
+      </div>
+      <div class="row" style="margin-top:12px; padding-top:12px; border-top:1px solid #e2e8f0;">
+        <input type="text" id="newCohortName" placeholder="새 기수명 (예: 2026-50기)">
+        <button class="orange" onclick="startNewCohort()">지난 기수 통계 축적 후 새 기수 시작 (명단 초기화)</button>
+      </div>
+      <div class="hint">※ 매주 새 교육생(128명) 입교 시 위 버튼을 누르면, 지난 기수의 점수·만족도 요약은 아래 ‘기수별 누적 아카이브’에 영구 저장되고 조회 명단(전화번호 뒷자리)만 초기화됩니다.</div>
+      <div id="statusMsg" class="status"></div>
+    </div>
+
+    <!-- 1단계 명단 DB & 2단계 팀별 점수 업로드 -->
+    <div class="grid-2">
+      <div class="panel">
+        <h2>1️⃣ 교육생 명단(DB) 등록 <small style="color:#64748b;">(입교 시 1회)</small></h2>
+        <div class="hint">
+          EP에서 복사한 <strong>[교육번호 | 전화번호]</strong> 2개 열을 그대로 붙여넣으세요.<br>
+          🔒 <strong>자동 보안:</strong> 전체 번호를 붙여넣어도 브라우저에서 <strong>뒷자리 4자리만 추출</strong>해 전송합니다.
+        </div>
+        <textarea id="rosterBox" placeholder="예시:&#10;1	010-1234-5678&#10;2	01098760456"></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button onclick="uploadRoster()">명단(DB) 일괄 등록</button>
+          <button class="gray" onclick="document.getElementById('rosterBox').value=''">비우기</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>2️⃣ 교수 팀별 점수 업로드 <small style="color:#64748b;">(전화번호 불필요)</small></h2>
+        <div class="row" style="margin-bottom:6px;">
+          <label style="font-size:13px; font-weight:700;">담당 팀:</label>
+          <select id="uploadTeam"></select>
+        </div>
+        <div class="hint">
+          택시양수입력표의 4개 열만 복사해서 붙여넣으세요.<br>
+          <strong>순서: 교육번호 | 기능점수 | 실기점수 | 소요시간(초)</strong>
+        </div>
+        <textarea id="scoreBox" placeholder="예시:&#10;1	20	27	48.5&#10;2	20	30	42.1"></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button class="green" onclick="uploadScores()">팀 점수 자동 매칭 저장</button>
+          <button class="gray" onclick="document.getElementById('scoreBox').value=''">비우기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 연간 누적 통계 및 과거 기수 아카이브 -->
+    <div class="panel">
+      <h2>📈 연말 보고서용 연간 누적 통계</h2>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="k">연간 총 조회 수</div><div class="v" id="stLookups">-</div></div>
+        <div class="kpi"><div class="k">연간 순 조회 인원</div><div class="v" id="stUnique">-</div></div>
+        <div class="kpi"><div class="k">숏폼 총 시청 클릭</div><div class="v" id="stShorts">-</div></div>
+        <div class="kpi"><div class="k">종합 만족도 (응답)</div><div class="v" id="stRating">-</div></div>
+      </div>
+
+      <h3 style="font-size:15px; margin:16px 0 6px;">🎬 숏폼 항목별 누적 클릭 순위</h3>
+      <table>
+        <thead><tr><th>숏폼 항목명</th><th>누적 클릭 수</th></tr></thead>
+        <tbody id="shortStatsBody"><tr><td colspan="2">불러오기를 눌러주세요.</td></tr></tbody>
+      </table>
+
+      <h3 style="font-size:15px; margin:16px 0 6px;">🗂️ 기수별 마감 실적 아카이브 (영구 축적)</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>기수명</th><th>등록 인원</th><th>채점 인원</th><th>평균 기능</th><th>평균 실기</th>
+              <th>평균 합산</th><th>조회 수(순인원)</th><th>숏폼 클릭</th><th>만족도(응답)</th>
+            </tr>
+          </thead>
+          <tbody id="archiveBody"><tr><td colspan="9">아직 마감된 이전 기수가 없습니다.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 현재 기수 명단 및 점수 현황 -->
+    <div class="panel">
+      <h2>📊 현재 기수 등록 명단 (<span id="rowCount">0</span>명)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>팀</th><th>교육번호</th><th>뒷자리4자리</th><th>기능점수</th>
+              <th>실기점수</th><th>소요시간(초)</th><th>합산점수</th><th>남은점수</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const db = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
+
+    const teamFilter = document.getElementById("teamFilter");
+    const uploadTeam = document.getElementById("uploadTeam");
+    ["전체", ...APP_CONFIG.TEAMS, "미배정"].forEach(t => {
+      const opt = document.createElement("option");
+      opt.value = t; opt.textContent = t;
+      teamFilter.appendChild(opt);
+    });
+    APP_CONFIG.TEAMS.forEach(t => {
+      const opt = document.createElement("option");
+      opt.value = t; opt.textContent = t;
+      uploadTeam.appendChild(opt);
+    });
+
+    function getPass() {
+      const pw = document.getElementById("passcode").value.trim();
+      if (!pw) { alert("교수용 비밀번호를 입력해주세요."); return null; }
+      return pw;
+    }
+
+    async function loadDashboard() {
+      const pw = getPass();
+      if (!pw) return;
+      const { data, error } = await db.rpc("admin_get_dashboard", {
+        p_passcode: pw,
+        p_team: teamFilter.value
+      });
+      if (error) { alert(error.message); return; }
+
+      document.getElementById("currentCohortBadge").textContent = data.current_cohort;
+      document.getElementById("stLookups").textContent = `${data.total_lookups}회`;
+      document.getElementById("stUnique").textContent = `${data.unique_viewers}명`;
+      document.getElementById("stShorts").textContent = `${data.total_shorts}회`;
+      document.getElementById("stRating").textContent = data.rating_count > 0
+        ? `${data.rating_avg}점 (${data.rating_count}명)` : "0명";
+
+      document.getElementById("shortStatsBody").innerHTML =
+        data.short_breakdown.length > 0
+          ? data.short_breakdown.map(r => `<tr><td>${r.label}</td><td><strong>${r.clicks}회</strong></td></tr>`).join("")
+          : `<tr><td colspan="2">아직 숏폼 클릭 기록이 없습니다.</td></tr>`;
+
+      document.getElementById("archiveBody").innerHTML =
+        data.archives.length > 0
+          ? data.archives.map(a => `
+              <tr>
+                <td><strong>${a.cohort_name}</strong></td>
+                <td>${a.trainee_count}명</td>
+                <td>${a.graded_count}명</td>
+                <td>${a.avg_func}점</td>
+                <td>${a.avg_prac}점</td>
+                <td><strong>${a.avg_total}점</strong></td>
+                <td>${a.lookup_count}회 (${a.unique_viewers}명)</td>
+                <td>${a.short_clicks}회</td>
+                <td>${a.rating_count > 0 ? `${a.rating_avg}점 (${a.rating_count}명)` : '-'}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="9">아직 마감된 이전 기수가 없습니다.</td></tr>`;
+
+      document.getElementById("rowCount").textContent = data.scores.length;
+      document.getElementById("tableBody").innerHTML = data.scores.map(r => {
+        const ungraded = r.func_score === null && r.prac_score === null;
+        return `
+          <tr class="${ungraded ? 'ungraded' : ''}">
+            <td>${r.team_name}</td>
+            <td><strong>${r.edu_no}</strong></td>
+            <td>${r.auth_code}</td>
+            <td>${r.func_score ?? '미입력'}</td>
+            <td>${r.prac_score ?? '미입력'}</td>
+            <td>${r.elapsed_sec || '-'}</td>
+            <td><strong>${r.total_score ?? '-'}</strong></td>
+            <td>${r.remain_score ?? '-'}</td>
+          </tr>`;
+      }).join("");
+
+      document.getElementById("statusMsg").textContent = `✅ [${data.current_cohort}] 현황 불러오기 완료`;
+    }
+
+    async function startNewCohort() {
+      const pw = getPass();
+      if (!pw) return;
+      const newName = document.getElementById("newCohortName").value.trim();
+      if (!newName) { alert("새 기수명(예: 2026-50기)을 입력해주세요."); return; }
+      if (!confirm(`현재 기수 실적을 아카이브에 저장한 뒤 조회 명단을 초기화하고\n[${newName}]을(를) 시작하시겠습니까?`)) return;
+
+      const { data, error } = await db.rpc("admin_start_new_cohort", {
+        p_passcode: pw,
+        p_new_cohort: newName
+      });
+      if (error) { alert("전환 실패: " + error.message); return; }
+
+      document.getElementById("newCohortName").value = "";
+      document.getElementById("statusMsg").textContent =
+        `✅ [${data.archived_cohort}] (${data.archived_count}명) 통계 아카이브 완료 → [${data.new_cohort}] 시작!`;
+      loadDashboard();
+    }
+
+    async function uploadRoster() {
+      const pw = getPass();
+      if (!pw) return;
+      const text = document.getElementById("rosterBox").value.trim();
+      if (!text) { alert("붙여넣을 명단이 없습니다."); return; }
+
+      // 브라우저에서 전화번호 앞자리를 즉시 제거하고 뒷자리 4자리만 추출
+      const rows = text.split(/\r?\n/).map(line => {
+        const cols = line.split(/\t|,/).map(v => v.trim());
+        if (!cols[0] || !cols[1]) return null;
+        const digits = cols[1].replace(/\D/g, "");
+        if (digits.length < 4) return null;
+        return { edu_no: cols[0], auth_code: digits.slice(-4) };
+      }).filter(Boolean);
+
+      if (rows.length === 0) { alert("올바른 [교육번호 | 전화번호] 형식이 없습니다."); return; }
+
+      const { data, error } = await db.rpc("admin_upload_roster", { p_passcode: pw, p_rows: rows });
+      if (error) { alert("명단 등록 실패: " + error.message); return; }
+
+      document.getElementById("rosterBox").value = "";
+      document.getElementById("statusMsg").textContent = `✅ 교육생 ${data}명 DB 등록 완료 (뒷자리 4자리만 저장됨)`;
+      loadDashboard();
+    }
+
+    async function uploadScores() {
+      const pw = getPass();
+      if (!pw) return;
+      const team = uploadTeam.value;
+      const text = document.getElementById("scoreBox").value.trim();
+      if (!text) { alert("붙여넣을 점수 데이터가 없습니다."); return; }
+
+      const rows = text.split(/\r?\n/).map(line => {
+        const cols = line.split(/\t|,/).map(v => v.trim());
+        if (!cols[0]) return null;
+        const func = Number(cols[1] || 0);
+        const prac = Number(cols[2] || 0);
+        const total = func + prac;
+        const remain = Math.max(0, 60 - total);
+        return {
+          edu_no: cols[0],
+          func_score: func,
+          prac_score: prac,
+          total_score: total,
+          remain_score: remain,
+          elapsed_sec: cols[3] || "-"
+        };
+      }).filter(Boolean);
+
+      if (rows.length === 0) { alert("올바른 점수 행이 없습니다."); return; }
+
+      const { data, error } = await db.rpc("admin_upload_scores", {
+        p_passcode: pw,
+        p_team: team,
+        p_rows: rows
+      });
+      if (error) { alert("점수 저장 실패: " + error.message); return; }
+
+      document.getElementById("scoreBox").value = "";
+      let msg = `✅ [${team}] ${data.updated}명 점수 매칭 저장 완료!`;
+      if (data.missing && data.missing.length > 0) {
+        msg += ` (⚠ 명단에 없는 교육번호: ${data.missing.join(", ")})`;
+        alert(`다음 교육번호는 먼저 등록된 교육생 DB에 없어 반영되지 않았습니다:\n${data.missing.join(", ")}`);
+      }
+      document.getElementById("statusMsg").textContent = msg;
+      loadDashboard();
+    }
+  </script>
+</body>
+</html>
