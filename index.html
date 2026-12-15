@@ -7,108 +7,332 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
   <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #0f4c81;
+      --primary-hover: #0b3a63;
+      --ok-bg: #ecfdf5;
+      --ok-ink: #047857;
+      --warn-bg: #fffbeb;
+      --warn-ink: #b45309;
+      --err-bg: #fef2f2;
+      --err-ink: #b91c1c;
+    }
     * { box-sizing: border-box; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
-    body { margin: 0; padding: 18px 14px; background: #f1f5f9; color: #0f172a; line-height: 1.5; }
+    body { margin: 0; padding: 18px 14px 44px; background: var(--bg); color: var(--ink); line-height: 1.45; }
     .wrap { max-width: 480px; margin: 0 auto; }
-    .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 14px; }
-    h1 { font-size: 1.25rem; margin: 0 0 6px; text-align: center; }
-    .sub { font-size: 0.88rem; color: #64748b; text-align: center; margin: 0 0 16px; }
-    h2 { font-size: 1.05rem; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
-    .field { margin-bottom: 12px; }
-    label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; }
-    input[type="text"], textarea { width: 100%; padding: 11px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
-    input:focus, textarea:focus { outline: none; border-color: #0284c7; }
-    button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
-    button:disabled { background: #94a3b8; }
-    .err { display: none; margin-top: 12px; padding: 11px 12px; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-size: 0.9rem; font-weight: 600; }
-    .result { display: none; margin-top: 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; }
-    .badge { display: inline-block; background: #dbeafe; color: #1d4ed8; font-weight: 800; font-size: 0.85rem; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .box { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; text-align: center; }
-    .box .k { font-size: 0.8rem; color: #64748b; }
-    .box .v { font-size: 1.15rem; font-weight: 800; color: #0f172a; margin-top: 2px; }
-    .box.total { background: #eff6ff; border-color: #93c5fd; }
-    .box.total .v { color: #1d4ed8; font-size: 1.3rem; }
-    .stars { display: flex; gap: 6px; margin-bottom: 10px; }
-    .star { flex: 1; padding: 9px 0; background: #f1f5f9; color: #334155; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; font-weight: 700; }
-    .star.on { background: #eff6ff; border-color: #0284c7; color: #0284c7; }
-    .ok-msg { display: none; margin-top: 10px; padding: 10px; border-radius: 8px; background: #ecfdf5; color: #047857; font-size: 0.9rem; font-weight: 700; text-align: center; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f4c81 0%, #1d6fa5 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(15, 76, 129, 0.16);
+    }
+    .hero-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(255,255,255,0.18);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .hero h1 { font-size: 1.25rem; margin: 0 0 4px; font-weight: 800; }
+    .hero p { margin: 0; font-size: 0.9rem; color: rgba(255,255,255,0.9); }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .hint { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 5px; }
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+    .btn-main {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.02rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-main:hover { background: var(--primary-hover); }
+    .btn-main:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .notice {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+    .notice.err { background: var(--err-bg); color: var(--err-ink); border: 1px solid #fecaca; }
+    .notice.wait { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid #fde68a; }
+
+    .result { display: none; margin-top: 16px; padding-top: 16px; border-top: 1px dashed #cbd5e1; }
+    .meta-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .meta-badge {
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.86rem;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .status-pill { font-size: 0.82rem; font-weight: 800; padding: 5px 11px; border-radius: 999px; }
+    .status-pass { background: var(--ok-bg); color: var(--ok-ink); }
+    .status-need { background: var(--warn-bg); color: var(--warn-ink); }
+
+    .section-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #475569;
+      margin: 12px 0 6px;
+    }
+    .grid-2-box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .box-item {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 11px 10px;
+      text-align: center;
+    }
+    .box-item .k { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .box-item .v { font-size: 1.18rem; font-weight: 900; color: var(--ink); margin-top: 3px; }
+
+    .total-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .total-box {
+      border-radius: 11px;
+      padding: 12px 10px;
+      text-align: center;
+      border: 1.5px solid #bfdbfe;
+      background: #f0f9ff;
+    }
+    .total-box .k { font-size: 0.8rem; color: #334155; font-weight: 800; }
+    .total-box .v { font-size: 1.35rem; font-weight: 900; color: var(--primary); margin-top: 2px; }
+    .remain-box {
+      border-radius: 11px;
+      padding: 12px 10px;
+      text-align: center;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+    }
+    .remain-box .k { font-size: 0.8rem; color: #475569; font-weight: 700; }
+    .remain-box .v { font-size: 1.35rem; font-weight: 900; color: #0f172a; margin-top: 2px; }
+
+    .stars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+    .star-btn {
+      padding: 9px 0;
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .star-btn.active { background: #eff6ff; border-color: var(--primary); color: var(--primary); }
+
+    .ok-msg {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
+    <div class="hero">
+      <div class="hero-tag">상주교통안전체험교육센터</div>
+      <h1>개인택시면허 양수교육 평가 조회</h1>
+      <p>교육번호와 휴대폰 뒷자리 4자리를 입력하세요.</p>
+    </div>
+
     <div class="card">
-      <h1>📊 평가 결과 조회</h1>
-      <p class="sub">교육번호와 휴대폰 번호 뒷자리 4자리를 입력하세요.</p>
+      <div class="card-title">
+        <span>평가 결과 조회</span>
+        <span class="hint">합격 기준 60점</span>
+      </div>
+
       <form id="lookupForm">
-        <div class="field">
-          <label for="eduNo">교육번호</label>
-          <input type="text" id="eduNo" placeholder="예: 1" required />
+        <div class="row-2">
+          <div>
+            <label for="eduNo">교육번호</label>
+            <input type="text" id="eduNo" placeholder="예: 34" required />
+          </div>
+          <div>
+            <label for="authCode">휴대폰 뒷자리 (4자리)</label>
+            <input type="text" id="authCode" maxlength="4" inputmode="numeric" placeholder="예: 1727" required />
+          </div>
         </div>
-        <div class="field">
-          <label for="authCode">휴대폰 뒷자리 (4자리)</label>
-          <input type="text" id="authCode" maxlength="4" inputmode="numeric" placeholder="예: 5678" required />
-        </div>
-        <button type="submit" id="lookupBtn">내 점수 조회하기</button>
+        <button type="submit" class="btn-main" id="lookupBtn">내 점수 조회하기</button>
       </form>
 
-      <div id="errBox" class="err"></div>
+      <div id="noticeBox" class="notice"></div>
 
       <div id="resultBox" class="result">
-        <div class="badge" id="resHeader">-</div>
-        <div class="grid">
-          <div class="box"><div class="k">기능점수</div><div class="v" id="resFunc">-</div></div>
-          <div class="box"><div class="k">실기점수</div><div class="v" id="resPrac">-</div></div>
-          <div class="box total"><div class="k">합산점수</div><div class="v" id="resTotal">-</div></div>
-          <div class="box"><div class="k">남은점수 (60점 기준)</div><div class="v" id="resRemain">-</div></div>
+        <div class="meta-bar">
+          <span class="meta-badge" id="resHeader">-</span>
+          <span class="status-pill" id="resStatus">-</span>
         </div>
-        <div class="box" style="margin-top:8px;">
-          <div class="k">주행 소요시간</div>
-          <div class="v" id="resTime">-</div>
+
+        <div class="section-label">필기평가</div>
+        <div class="grid-2-box">
+          <div class="box-item">
+            <div class="k">필기평가 1</div>
+            <div class="v" id="resWritten1">-</div>
+          </div>
+          <div class="box-item">
+            <div class="k">필기평가 2</div>
+            <div class="v" id="resWritten2">-</div>
+          </div>
+        </div>
+
+        <div class="section-label">실기평가 (기능 · 주행)</div>
+        <div class="grid-2-box">
+          <div class="box-item">
+            <div class="k">기능평가</div>
+            <div class="v" id="resFunc">-</div>
+          </div>
+          <div class="box-item">
+            <div class="k">주행평가</div>
+            <div class="v" id="resPrac">-</div>
+          </div>
+        </div>
+
+        <div class="section-label">각 주행 소요시간</div>
+        <div class="grid-2-box">
+          <div class="box-item">
+            <div class="k">기능평가 소요시간</div>
+            <div class="v" id="resFuncTime">-</div>
+          </div>
+          <div class="box-item">
+            <div class="k">주행평가 소요시간</div>
+            <div class="v" id="resPracTime">-</div>
+          </div>
+        </div>
+
+        <div class="total-row">
+          <div class="total-box">
+            <div class="k">합산점수</div>
+            <div class="v" id="resTotal">-</div>
+          </div>
+          <div class="remain-box">
+            <div class="k">남은점수 (60점 기준)</div>
+            <div class="v" id="resRemain">-</div>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="card" id="ratingCard" style="display:none;">
-      <h2>💬 교육 만족도 의견</h2>
+      <div class="card-title">
+        <span>교육 만족도 평가</span>
+        <span class="hint">5점 만점</span>
+      </div>
       <div class="stars" id="starRow">
-        <button type="button" class="star" data-v="1">1점</button>
-        <button type="button" class="star" data-v="2">2점</button>
-        <button type="button" class="star" data-v="3">3점</button>
-        <button type="button" class="star" data-v="4">4점</button>
-        <button type="button" class="star on" data-v="5">5점</button>
+        <button type="button" class="star-btn" data-v="1">1점</button>
+        <button type="button" class="star-btn" data-v="2">2점</button>
+        <button type="button" class="star-btn" data-v="3">3점</button>
+        <button type="button" class="star-btn" data-v="4">4점</button>
+        <button type="button" class="star-btn active" data-v="5">5점</button>
       </div>
-      <div class="field">
-        <textarea id="comment" rows="2" placeholder="개선 의견이나 소감을 남겨주세요 (선택)"></textarea>
+      <div style="margin-bottom:10px;">
+        <textarea id="comment" rows="2" placeholder="의견이 있으면 남겨주세요 (선택)"></textarea>
       </div>
-      <button type="button" id="rateBtn" onclick="submitRating()">만족도 제출하기</button>
-      <div id="rateOk" class="ok-msg">만족도가 저장되었습니다. 감사합니다!</div>
+      <button type="button" class="btn-main" id="rateBtn" onclick="submitRating()">만족도 제출하기</button>
+      <div id="rateOk" class="ok-msg">만족도가 등록되었습니다. 감사합니다!</div>
     </div>
   </div>
 
   <script>
     const db = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
-    let currentEduNo = null;
+    let currentRow = null;
     let ratingScore = 5;
 
-    document.querySelectorAll(".star").forEach(btn => {
+    document.querySelectorAll(".star-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".star").forEach(b => b.classList.remove("on"));
-        btn.classList.add("on");
+        document.querySelectorAll(".star-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
         ratingScore = Number(btn.dataset.v);
       });
     });
+
+    function pickField(row, keys) {
+      for (const k of keys) {
+        if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
+          return row[k];
+        }
+      }
+      return null;
+    }
+
+    function fmtScore(val) {
+      if (val === null || val === undefined || String(val).trim() === "") return "-";
+      const num = Number(val);
+      return Number.isNaN(num) ? `${val}` : `${num}점`;
+    }
+
+    function fmtSec(val) {
+      if (val === null || val === undefined || String(val).trim() === "" || String(val).trim() === "-") return "-";
+      const str = String(val).trim();
+      return str.endsWith("초") ? str : `${str}초`;
+    }
+
+    function showNotice(type, msg) {
+      const box = document.getElementById("noticeBox");
+      box.className = "notice " + type;
+      box.textContent = msg;
+      box.style.display = "block";
+    }
 
     document.getElementById("lookupForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const eduNo = document.getElementById("eduNo").value.trim();
       const authCode = document.getElementById("authCode").value.trim();
-      const err = document.getElementById("errBox");
-      const resBox = document.getElementById("resultBox");
       const btn = document.getElementById("lookupBtn");
 
-      err.style.display = "none";
-      resBox.style.display = "none";
+      document.getElementById("noticeBox").style.display = "none";
+      document.getElementById("resultBox").style.display = "none";
+      document.getElementById("ratingCard").style.display = "none";
       btn.disabled = true;
       btn.textContent = "조회 중...";
 
@@ -123,37 +347,63 @@
         if (error) throw error;
 
         if (!row) {
-          err.style.background = "#fef2f2";
-          err.style.color = "#b91c1c";
-          err.textContent = "일치하는 교육번호 또는 전화번호 뒷자리가 없습니다.";
-          err.style.display = "block";
+          showNotice("err", "일치하는 교육번호 또는 휴대폰 뒷자리가 없습니다. 다시 확인해 주세요.");
           return;
         }
 
-        // 점수 미입력 상태 예외 처리
-        if (row.func_score === null && row.prac_score === null) {
-          err.style.background = "#eff6ff";
-          err.style.color = "#1d4ed8";
-          err.textContent = `교육번호 ${row.edu_no}번 확인 완료! 아직 평가 점수가 등록되지 않았습니다. 평가 종료 후 다시 조회해주세요.`;
-          err.style.display = "block";
+        const w1 = pickField(row, ["written1", "written_1", "exam1", "필기1"]);
+        const w2 = pickField(row, ["written2", "written_2", "exam2", "필기2"]);
+        const fn = pickField(row, ["func_score", "practical1", "practical_1", "기능점수"]);
+        const pr = pickField(row, ["prac_score", "practical2", "practical_2", "주행점수"]);
+        const fnTime = pickField(row, ["func_sec", "practical1_sec", "practical1_time", "기능시간"]);
+        const prTime = pickField(row, ["prac_sec", "practical2_sec", "practical2_time", "elapsed_sec", "주행시간"]);
+
+        const hasAnyScore = [w1, w2, fn, pr].some(v => v !== null && v !== undefined && String(v).trim() !== "");
+        if (!hasAnyScore) {
+          showNotice("wait", `교육번호 ${row.edu_no}번 확인 완료! 아직 평가 점수가 등록되지 않았습니다.`);
           return;
         }
 
-        currentEduNo = row.edu_no;
-        document.getElementById("resHeader").textContent = `${row.cohort_name || ""} · ${row.team_name || ""} · 교육번호 ${row.edu_no}번`;
-        document.getElementById("resFunc").textContent = `${row.func_score ?? 0}점`;
-        document.getElementById("resPrac").textContent = `${row.prac_score ?? 0}점`;
-        document.getElementById("resTotal").textContent = `${row.total_score ?? 0}점`;
-        document.getElementById("resRemain").textContent = `${row.remain_score ?? 0}점`;
-        document.getElementById("resTime").textContent = row.elapsed_sec && row.elapsed_sec !== "-" ? `${row.elapsed_sec}초` : "-";
+        currentRow = row;
 
-        resBox.style.display = "block";
+        const sumParts = [w1, w2, fn, pr]
+          .map(v => (v === null || v === undefined || String(v).trim() === "" ? 0 : Number(v)))
+          .filter(n => !Number.isNaN(n));
+        const computedSum = sumParts.reduce((a, b) => a + b, 0);
+
+        const rawTotal = pickField(row, ["total_score", "합산점수"]);
+        const totalNum = rawTotal !== null && !Number.isNaN(Number(rawTotal)) ? Number(rawTotal) : computedSum;
+
+        const rawRemain = pickField(row, ["remain_score", "남은점수"]);
+        const remainNum = rawRemain !== null && !Number.isNaN(Number(rawRemain))
+          ? Number(rawRemain)
+          : Math.max(0, 60 - totalNum);
+
+        document.getElementById("resHeader").textContent =
+          `${row.cohort_name || ""} · ${row.team_name || ""} · 교육번호 ${row.edu_no}번`;
+
+        const pill = document.getElementById("resStatus");
+        if (totalNum >= 60) {
+          pill.textContent = "기준 통과 (60점 이상)";
+          pill.className = "status-pill status-pass";
+        } else {
+          pill.textContent = "기준 미달";
+          pill.className = "status-pill status-need";
+        }
+
+        document.getElementById("resWritten1").textContent = fmtScore(w1);
+        document.getElementById("resWritten2").textContent = fmtScore(w2);
+        document.getElementById("resFunc").textContent = fmtScore(fn);
+        document.getElementById("resPrac").textContent = fmtScore(pr);
+        document.getElementById("resFuncTime").textContent = fmtSec(fnTime);
+        document.getElementById("resPracTime").textContent = fmtSec(prTime);
+        document.getElementById("resTotal").textContent = `${totalNum}점`;
+        document.getElementById("resRemain").textContent = `${remainNum}점`;
+
+        document.getElementById("resultBox").style.display = "block";
         document.getElementById("ratingCard").style.display = "block";
       } catch (ex) {
-        err.style.background = "#fef2f2";
-        err.style.color = "#b91c1c";
-        err.textContent = "조회 중 오류가 발생했습니다: " + ex.message;
-        err.style.display = "block";
+        showNotice("err", "조회 중 오류가 발생했습니다: " + ex.message);
       } finally {
         btn.disabled = false;
         btn.textContent = "내 점수 조회하기";
@@ -161,18 +411,20 @@
     });
 
     async function submitRating() {
+      if (!currentRow) return;
       const btn = document.getElementById("rateBtn");
       btn.disabled = true;
       try {
         const { error } = await db.from("satisfaction_ratings").insert([{
-          edu_no: currentEduNo,
+          cohort_name: currentRow.cohort_name || null,
+          edu_no: currentRow.edu_no,
           rating: ratingScore,
           comment: document.getElementById("comment").value.trim() || null
         }]);
         if (error) throw error;
         document.getElementById("rateOk").style.display = "block";
       } catch (ex) {
-        alert("제출 오류: " + ex.message);
+        alert("만족도 제출 오류: " + ex.message);
         btn.disabled = false;
       }
     }
