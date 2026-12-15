@@ -3,275 +3,117 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>교육생 평가 점수 조회 및 만족도 조사</title>
+  <title>개인택시면허 양수교육 평가 결과 조회</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
   <style>
-    :root {
-      --primary: #1a56db;
-      --primary-hover: #1e429f;
-      --bg: #f3f4f6;
-      --card: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --success: #059669;
-      --danger: #dc2626;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 20px 14px;
-    }
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
-    }
-    .header {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-    .header h1 {
-      font-size: 1.35rem;
-      margin: 0 0 6px;
-      color: var(--text);
-    }
-    .header p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-    .card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-      margin-bottom: 16px;
-    }
-    .card h2 {
-      font-size: 1.1rem;
-      margin: 0 0 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-    .form-group {
-      margin-bottom: 14px;
-    }
-    label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-    input[type="text"], select, textarea {
-      width: 100%;
-      padding: 11px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--primary);
-    }
-    button {
-      width: 100%;
-      padding: 12px;
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover {
-      background: var(--primary-hover);
-    }
-    button:disabled {
-      background: #9ca3af;
-      cursor: not-allowed;
-    }
-    .msg {
-      margin-top: 12px;
-      font-size: 0.9rem;
-      padding: 10px 12px;
-      border-radius: 8px;
-      display: none;
-    }
-    .msg.error {
-      display: block;
-      background: #fef2f2;
-      color: var(--danger);
-      border: 1px solid #fecaca;
-    }
-    .msg.success {
-      display: block;
-      background: #ecfdf5;
-      color: var(--success);
-      border: 1px solid #a7f3d0;
-    }
-    .result-box {
-      display: none;
-      margin-top: 16px;
-      background: #f9fafb;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-    }
-    .result-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 8px 0;
-      border-bottom: 1px dashed var(--border);
-      font-size: 0.95rem;
-    }
-    .result-row:last-child {
-      border-bottom: none;
-    }
-    .result-label {
-      color: var(--muted);
-      font-weight: 500;
-    }
-    .result-value {
-      font-weight: 700;
-      color: var(--text);
-    }
-    .score-highlight {
-      color: var(--primary);
-      font-size: 1.15rem;
-    }
-    .star-group {
-      display: flex;
-      gap: 8px;
-    }
-    .star-btn {
-      flex: 1;
-      padding: 10px 0;
-      background: #f3f4f6;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-weight: 600;
-    }
-    .star-btn.active {
-      background: #eff6ff;
-      border-color: var(--primary);
-      color: var(--primary);
-    }
+    * { box-sizing: border-box; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
+    body { margin: 0; padding: 18px 14px; background: #f1f5f9; color: #0f172a; line-height: 1.5; }
+    .wrap { max-width: 480px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 14px; }
+    h1 { font-size: 1.25rem; margin: 0 0 6px; text-align: center; }
+    .sub { font-size: 0.88rem; color: #64748b; text-align: center; margin: 0 0 16px; }
+    h2 { font-size: 1.05rem; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; }
+    input[type="text"], textarea { width: 100%; padding: 11px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+    input:focus, textarea:focus { outline: none; border-color: #0284c7; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    button:disabled { background: #94a3b8; }
+    .err { display: none; margin-top: 12px; padding: 11px 12px; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-size: 0.9rem; font-weight: 600; }
+    .result { display: none; margin-top: 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; }
+    .badge { display: inline-block; background: #dbeafe; color: #1d4ed8; font-weight: 800; font-size: 0.85rem; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .box { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; text-align: center; }
+    .box .k { font-size: 0.8rem; color: #64748b; }
+    .box .v { font-size: 1.15rem; font-weight: 800; color: #0f172a; margin-top: 2px; }
+    .box.total { background: #eff6ff; border-color: #93c5fd; }
+    .box.total .v { color: #1d4ed8; font-size: 1.3rem; }
+    .stars { display: flex; gap: 6px; margin-bottom: 10px; }
+    .star { flex: 1; padding: 9px 0; background: #f1f5f9; color: #334155; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; font-weight: 700; }
+    .star.on { background: #eff6ff; border-color: #0284c7; color: #0284c7; }
+    .ok-msg { display: none; margin-top: 10px; padding: 10px; border-radius: 8px; background: #ecfdf5; color: #047857; font-size: 0.9rem; font-weight: 700; text-align: center; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>교육 평가 점수 조회</h1>
-      <p>교육번호와 인증코드를 입력하면 평가 결과를 확인할 수 있습니다.</p>
-    </div>
-
-    <!-- 1. 점수 조회 카드 -->
+  <div class="wrap">
     <div class="card">
-      <h2>1. 본인 평가 결과 조회</h2>
+      <h1>📊 평가 결과 조회</h1>
+      <p class="sub">교육번호와 휴대폰 번호 뒷자리 4자리를 입력하세요.</p>
       <form id="lookupForm">
-        <div class="form-group">
-          <label for="eduNo">교육번호 (학번/수강번호)</label>
-          <input type="text" id="eduNo" placeholder="예: 2026-01-001" required />
+        <div class="field">
+          <label for="eduNo">교육번호</label>
+          <input type="text" id="eduNo" placeholder="예: 1" required />
         </div>
-        <div class="form-group">
-          <label for="authCode">인증코드</label>
-          <input type="text" id="authCode" placeholder="안내받은 인증코드를 입력하세요" required />
+        <div class="field">
+          <label for="authCode">휴대폰 뒷자리 (4자리)</label>
+          <input type="text" id="authCode" maxlength="4" inputmode="numeric" placeholder="예: 5678" required />
         </div>
-        <button type="submit" id="searchBtn">점수 조회하기</button>
+        <button type="submit" id="lookupBtn">내 점수 조회하기</button>
       </form>
 
-      <div id="lookupMsg" class="msg"></div>
+      <div id="errBox" class="err"></div>
 
-      <div id="resultBox" class="result-box">
-        <div class="result-row">
-          <span class="result-label">교육번호</span>
-          <span class="result-value" id="resEduNo">-</span>
+      <div id="resultBox" class="result">
+        <div class="badge" id="resHeader">-</div>
+        <div class="grid">
+          <div class="box"><div class="k">기능점수</div><div class="v" id="resFunc">-</div></div>
+          <div class="box"><div class="k">실기점수</div><div class="v" id="resPrac">-</div></div>
+          <div class="box total"><div class="k">합산점수</div><div class="v" id="resTotal">-</div></div>
+          <div class="box"><div class="k">남은점수 (60점 기준)</div><div class="v" id="resRemain">-</div></div>
         </div>
-        <div class="result-row">
-          <span class="result-label">기수명</span>
-          <span class="result-value" id="resCohort">-</span>
-        </div>
-        <div class="result-row">
-          <span class="result-label">조(팀)명</span>
-          <span class="result-value" id="resTeam">-</span>
-        </div>
-        <div class="result-row">
-          <span class="result-label">기능평가 점수</span>
-          <span class="result-value score-highlight" id="resFuncScore">-</span>
+        <div class="box" style="margin-top:8px;">
+          <div class="k">주행 소요시간</div>
+          <div class="v" id="resTime">-</div>
         </div>
       </div>
     </div>
 
-    <!-- 2. 만족도 조사 카드 -->
-    <div class="card">
-      <h2>2. 교육 만족도 평가</h2>
-      <form id="ratingForm">
-        <div class="form-group">
-          <label>전반적인 교육 만족도를 선택해 주세요</label>
-          <div class="star-group" id="starGroup">
-            <button type="button" class="star-btn" data-score="1">1점</button>
-            <button type="button" class="star-btn" data-score="2">2점</button>
-            <button type="button" class="star-btn" data-score="3">3점</button>
-            <button type="button" class="star-btn" data-score="4">4점</button>
-            <button type="button" class="star-btn active" data-score="5">5점</button>
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="comment">건의사항 및 소감 (선택)</label>
-          <textarea id="comment" rows="3" placeholder="교육 과정에 대한 의견을 자유롭게 남겨주세요."></textarea>
-        </div>
-        <button type="submit" id="ratingBtn">만족도 제출하기</button>
-      </form>
-      <div id="ratingMsg" class="msg"></div>
+    <div class="card" id="ratingCard" style="display:none;">
+      <h2>💬 교육 만족도 의견</h2>
+      <div class="stars" id="starRow">
+        <button type="button" class="star" data-v="1">1점</button>
+        <button type="button" class="star" data-v="2">2점</button>
+        <button type="button" class="star" data-v="3">3점</button>
+        <button type="button" class="star" data-v="4">4점</button>
+        <button type="button" class="star on" data-v="5">5점</button>
+      </div>
+      <div class="field">
+        <textarea id="comment" rows="2" placeholder="개선 의견이나 소감을 남겨주세요 (선택)"></textarea>
+      </div>
+      <button type="button" id="rateBtn" onclick="submitRating()">만족도 제출하기</button>
+      <div id="rateOk" class="ok-msg">만족도가 저장되었습니다. 감사합니다!</div>
     </div>
   </div>
 
   <script>
-    // Supabase 연결 설정 (사용자 프로젝트 정보 반영 완료)
-    const SUPABASE_URL = "https://dvjcxxfnjizamajhjlln.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_4y9G0i0yNhyUuF5rF7a_WA_8TS7KSPX";
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const db = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
+    let currentEduNo = null;
+    let ratingScore = 5;
 
-    let selectedRating = 5;
-    let verifiedEduNo = null;
-
-    // 별점 버튼 선택 처리
-    document.querySelectorAll(".star-btn").forEach((btn) => {
+    document.querySelectorAll(".star").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".star-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedRating = Number(btn.dataset.score);
+        document.querySelectorAll(".star").forEach(b => b.classList.remove("on"));
+        btn.classList.add("on");
+        ratingScore = Number(btn.dataset.v);
       });
     });
 
-    function showMessage(el, text, type) {
-      el.textContent = text;
-      el.className = `msg ${type}`;
-    }
-
-    // 1. scores 테이블 조회 로직
     document.getElementById("lookupForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const eduNo = document.getElementById("eduNo").value.trim();
       const authCode = document.getElementById("authCode").value.trim();
-      const msgEl = document.getElementById("lookupMsg");
-      const resultBox = document.getElementById("resultBox");
-      const btn = document.getElementById("searchBtn");
+      const err = document.getElementById("errBox");
+      const resBox = document.getElementById("resultBox");
+      const btn = document.getElementById("lookupBtn");
 
-      msgEl.className = "msg";
-      resultBox.style.display = "none";
+      err.style.display = "none";
+      resBox.style.display = "none";
       btn.disabled = true;
       btn.textContent = "조회 중...";
 
       try {
-        const { data, error } = await supabaseClient
+        const { data: row, error } = await db
           .from("scores")
           .select("*")
           .eq("edu_no", eduNo)
@@ -280,62 +122,60 @@
 
         if (error) throw error;
 
-        if (!data) {
-          showMessage(msgEl, "일치하는 교육번호 또는 인증코드가 없습니다. 다시 확인해 주세요.", "error");
-        } else {
-          verifiedEduNo = data.edu_no;
-          document.getElementById("resEduNo").textContent = data.edu_no ?? "-";
-          document.getElementById("resCohort").textContent = data.cohort_name ?? "-";
-          document.getElementById("resTeam").textContent = data.team_name ?? "-";
-          document.getElementById("resFuncScore").textContent =
-            data.func_score !== null && data.func_score !== undefined ? `${data.func_score}점` : "-";
-          resultBox.style.display = "block";
+        if (!row) {
+          err.style.background = "#fef2f2";
+          err.style.color = "#b91c1c";
+          err.textContent = "일치하는 교육번호 또는 전화번호 뒷자리가 없습니다.";
+          err.style.display = "block";
+          return;
         }
-      } catch (err) {
-        console.error(err);
-        showMessage(msgEl, `조회 오류가 발생했습니다: ${err.message}`, "error");
+
+        // 점수 미입력 상태 예외 처리
+        if (row.func_score === null && row.prac_score === null) {
+          err.style.background = "#eff6ff";
+          err.style.color = "#1d4ed8";
+          err.textContent = `교육번호 ${row.edu_no}번 확인 완료! 아직 평가 점수가 등록되지 않았습니다. 평가 종료 후 다시 조회해주세요.`;
+          err.style.display = "block";
+          return;
+        }
+
+        currentEduNo = row.edu_no;
+        document.getElementById("resHeader").textContent = `${row.cohort_name || ""} · ${row.team_name || ""} · 교육번호 ${row.edu_no}번`;
+        document.getElementById("resFunc").textContent = `${row.func_score ?? 0}점`;
+        document.getElementById("resPrac").textContent = `${row.prac_score ?? 0}점`;
+        document.getElementById("resTotal").textContent = `${row.total_score ?? 0}점`;
+        document.getElementById("resRemain").textContent = `${row.remain_score ?? 0}점`;
+        document.getElementById("resTime").textContent = row.elapsed_sec && row.elapsed_sec !== "-" ? `${row.elapsed_sec}초` : "-";
+
+        resBox.style.display = "block";
+        document.getElementById("ratingCard").style.display = "block";
+      } catch (ex) {
+        err.style.background = "#fef2f2";
+        err.style.color = "#b91c1c";
+        err.textContent = "조회 중 오류가 발생했습니다: " + ex.message;
+        err.style.display = "block";
       } finally {
         btn.disabled = false;
-        btn.textContent = "점수 조회하기";
+        btn.textContent = "내 점수 조회하기";
       }
     });
 
-    // 2. satisfaction_ratings 테이블 저장 로직
-    document.getElementById("ratingForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const msgEl = document.getElementById("ratingMsg");
-      const btn = document.getElementById("ratingBtn");
-      const comment = document.getElementById("comment").value.trim();
-
-      msgEl.className = "msg";
+    async function submitRating() {
+      const btn = document.getElementById("rateBtn");
       btn.disabled = true;
-      btn.textContent = "제출 중...";
-
       try {
-        const payload = {
-          rating: selectedRating,
-          comment: comment || null
-        };
-        if (verifiedEduNo) {
-          payload.edu_no = verifiedEduNo;
-        }
-
-        const { error } = await supabaseClient
-          .from("satisfaction_ratings")
-          .insert([payload]);
-
+        const { error } = await db.from("satisfaction_ratings").insert([{
+          edu_no: currentEduNo,
+          rating: ratingScore,
+          comment: document.getElementById("comment").value.trim() || null
+        }]);
         if (error) throw error;
-
-        showMessage(msgEl, "소중한 의견이 제출되었습니다. 감사합니다!", "success");
-        document.getElementById("comment").value = "";
-      } catch (err) {
-        console.error(err);
-        showMessage(msgEl, `제출 오류가 발생했습니다: ${err.message}`, "error");
-      } finally {
+        document.getElementById("rateOk").style.display = "block";
+      } catch (ex) {
+        alert("제출 오류: " + ex.message);
         btn.disabled = false;
-        btn.textContent = "만족도 제출하기";
       }
-    });
+    }
   </script>
 </body>
 </html>
