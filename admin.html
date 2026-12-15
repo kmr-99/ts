@@ -84,6 +84,13 @@
           택시양수입력표의 4개 열만 복사해서 붙여넣으세요.<br>
           <strong>순서: 교육번호 | 기능점수 | 실기점수 | 소요시간(초)</strong>
         </div>
+        <div style="margin: 8px 0; padding: 10px; background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 8px;">
+  <label for="scoreExcelInput" style="display: block; font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">
+    📂 종합평가표 엑셀 첨부 (A: 교육번호 / D: 필기1 / C: 필기2 / G: 실기1 / J: 실기2)
+  </label>
+  <input type="file" id="scoreExcelInput" accept=".xlsx,.xls,.csv" style="font-size: 13px;" />
+  <div id="scoreExcelStatus" style="font-size: 12px; color: #475569; margin-top: 4px;"></div>
+</div>
         <textarea id="scoreBox" placeholder="예시:&#10;1	20	27	48.5&#10;2	20	30	42.1"></textarea>
         <div class="row" style="margin-top:8px;">
           <button class="green" onclick="uploadScores()">팀 점수 자동 매칭 저장</button>
@@ -160,6 +167,69 @@
       if (!pw) { alert("교수용 비밀번호를 입력해주세요."); return null; }
       return pw;
     }
+    function extractEvalRowsByColumn(rows) {
+  const result = [];
+
+  rows.forEach((row) => {
+    const eduNo = String(row[0] ?? "").trim();
+    // A열이 숫자인 실제 교육생 행만 추출 (제목/헤더/합계행 제외)
+    if (!/^\d+$/.test(eduNo)) return;
+
+    const written1 = String(row[3] ?? "").trim(); // D열: 필기평가 1 (기존 필기평가(Ⅲ))
+    const written2 = String(row[2] ?? "").trim(); // C열: 필기평가 2 (기존 필기평가(Ⅰ,Ⅱ))
+    const practical1 = String(row[6] ?? "").trim(); // G열: 실기평가 1 (기존 기능평가 점수)
+    const practical2 = String(row[9] ?? "").trim(); // J열: 실기평가 2 (기존 주행평가 점수)
+
+    const practical1Time = String(row[4] ?? "").trim(); // E열: 기능평가 시간
+    const practical2Time = String(row[7] ?? "").trim(); // H열: 주행평가 시간
+
+    result.push({
+      eduNo,
+      written1,
+      written2,
+      practical1,
+      practical2,
+      practical1Time,
+      practical2Time
+    });
+  });
+
+  return result;
+}
+
+document.getElementById("scoreExcelInput")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  const statusEl = document.getElementById("scoreExcelStatus");
+  const boxEl = document.getElementById("scoreBox");
+  if (!file) return;
+
+  try {
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(new Uint8Array(buffer), { type: "array" });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+
+    const extracted = extractEvalRowsByColumn(rows);
+
+    // scoreBox에 [교육번호 | 필기1 | 필기2 | 실기1 | 실기2] 형태로 채워 확인 가능
+    if (boxEl) {
+      boxEl.value = extracted
+        .map((r) => [r.eduNo, r.written1, r.written2, r.practical1, r.practical2].join("\t"))
+        .join("\n");
+    }
+
+    // 이후 DB 전송이나 다른 로직에 바로 쓰려면 window.latestEvalData로 보관
+    window.latestEvalData = extracted;
+
+    if (statusEl) {
+      statusEl.textContent = `✅ ${extracted.length}명 열별 추출 완료 (필기1·필기2·실기1·실기2)`;
+    }
+  } catch (err) {
+    alert("평가표 엑셀 읽기 오류: " + err.message);
+  } finally {
+    e.target.value = "";
+  }
+});
 
     async function loadDashboard() {
       const pw = getPass();
